@@ -15,7 +15,6 @@ ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}"
 deploy() {
   echo "==> Building Lambda binary..."
   make build-lambda
-  make css js
 
   echo "==> Packaging..."
   rm -rf /tmp/lambda-pkg /tmp/markd-lambda.zip

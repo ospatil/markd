@@ -117,8 +117,8 @@ markd/
 
 ## Prerequisites
 
-- **Go 1.24+** (with GOTOOLCHAIN=auto for newer versions)
-- **Node.js 24+** (for Tailwind CSS build and esbuild)
+- **Go 1.27.4+** (or an older Go installation with `GOTOOLCHAIN=auto`)
+- **Node.js 26+** (current LTS, for Tailwind CSS build and esbuild)
 - **templ** - type-safe HTML templating code generation
 - **Air** - live reload for Go server
 - **golangci-lint** - Go linter
@@ -163,13 +163,13 @@ If you modify API handler annotations in `internal/api/api.go`, regenerate the S
 ## Testing
 
 ```bash
-# Go unit tests (store, handlers, components) - 26 tests
+# Go unit tests (store, handlers, components)
 make test
 
 # Verbose
 make test-v
 
-# Playwright E2E tests (Stimulus behavior) - 7 tests
+# Playwright E2E tests (HTMX and Stimulus behavior) - 10 tests
 make test-e2e
 ```
 
@@ -204,8 +204,8 @@ func TestFilterByTag(t *testing.T) {
 | `make dev` | Start all watchers (server + templ + CSS + JS) |
 | `make run` | Build everything and run the server |
 | **Quality** | |
-| `make test` | Run Go tests (26 tests) |
-| `make test-e2e` | Run Playwright E2E tests (7 tests) |
+| `make test` | Generate templates and run Go tests |
+| `make test-e2e` | Run Playwright E2E tests (10 tests) |
 | `make lint` | Run Go linter (golangci-lint) |
 | `make lint-js` | Run JS linter and formatter (Biome) |
 | `make lint-js-fix` | Fix JS lint and format issues |
@@ -216,12 +216,12 @@ func TestFilterByTag(t *testing.T) {
 | `make docker-logs` | Tail Docker logs |
 | `make docker-build-direct` | Build Docker image (use if Go module proxy is blocked) |
 | **Deployment** | |
-| `make build-lambda` | Build Lambda binary (arm64 Linux) |
+| `make build-lambda` | Build Lambda binary (arm64 Linux) and static assets |
 | `make lambda-deploy` | Deploy to AWS Lambda with function URL |
 | `make lambda-teardown` | Teardown Lambda deployment |
 | **Low-level** (called by other targets) | |
 | `make docker-build` | Build Docker images without starting |
-| `make build` | Build the server binary (lint Go + JS -> generate templ -> build CSS -> bundle JS -> compile Go) |
+| `make build` | Generate templ, lint Go + JS, build CSS + JS, download HTMX, and compile Go |
 | `make generate` | Generate templ Go code |
 | `make swagger` | Generate Swagger API docs |
 | `make css` | Build Tailwind CSS |
@@ -238,7 +238,7 @@ make docker-up
 # → http://localhost:3000
 ```
 
-The Docker image uses a multi-stage build: `golang:alpine` for building, `distroless/static` for runtime (~15MB final image). SQLite data persists on a named volume.
+The Docker image uses Go 1.27.4 and Node.js 26.14.0 to build the server and assets, then `distroless/static` for runtime. SQLite data persists on a named volume.
 
 For environments where the Go module proxy is blocked:
 

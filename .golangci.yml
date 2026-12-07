@@ -8,12 +8,11 @@ linters:
     - unused
     - ineffassign
     - misspell
+  exclusions:
+    generated: strict
+    paths:
+      - vendor
 
 formatters:
   enable:
     - gofmt
-
-issues:
-  exclude-dirs:
-    - vendor
-  exclude-generated: strict

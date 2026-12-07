@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "css": "tailwindcss -i static/css/input.css -o static/css/app.css --minify",
@@ -16,11 +16,11 @@
     "url": "git+https://github.com/ospatil/markd.git"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.14",
+    "@biomejs/biome": "^2.6.10",
     "@hotwired/stimulus": "^3.2.2",
-    "@playwright/test": "^1.59.1",
-    "@tailwindcss/cli": "^4.2.4",
-    "daisyui": "^5.5.19",
-    "esbuild": "^0.28.0"
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
+    "esbuild": "^0.28.2"
   }
 }

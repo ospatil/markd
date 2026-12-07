@@ -75,6 +75,55 @@ test.describe('Add bookmark dialog', () => {
 			'Playwright Test',
 		)
 	})
+
+	test('shows server validation errors inside the dialog', async ({ page }) => {
+		await page.goto('/')
+		await page.getByRole('button', { name: '+ Add Bookmark' }).click()
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(page.locator('#form-errors')).toContainText(
+			'Title is required',
+		)
+		await expect(page.locator('#form-errors')).toContainText('URL is required')
+		await expect(page.locator('#add-bookmark-dialog')).toBeVisible()
+	})
+})
+
+test('searches, edits and deletes a bookmark through HTMX', async ({
+	page,
+	request,
+}) => {
+	const title = `Upgrade check ${Date.now()}`
+	const response = await request.post('/api/bookmarks', {
+		data: { title, url: 'https://example.com' },
+	})
+	expect(response.ok()).toBeTruthy()
+	const bookmark = await response.json()
+	try {
+		await page.goto('/')
+		await page.locator('input[name="q"]').fill(title)
+		const card = page.locator(`#bookmark-${bookmark.id}`)
+		await expect(card).toContainText(title)
+		await card.locator('[data-hx-get$="/edit"]').click()
+		await card.locator('input[name="title"]').fill(`${title} edited`)
+		await card.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(card).toContainText(`${title} edited`)
+		page.once('dialog', (dialog) => dialog.accept())
+		await card.locator('[data-hx-delete]').click()
+		await expect(card).toHaveCount(0)
+	} finally {
+		await request.delete(`/api/bookmarks/${bookmark.id}`)
+	}
+})
+
+test('preloads inherited navigation on hover', async ({ page }) => {
+	await page.goto('/')
+	const preload = page.waitForRequest(
+		(request) =>
+			new URL(request.url()).pathname === '/' &&
+			request.headers()['hx-request'] === 'true',
+	)
+	await page.getByRole('link', { name: 'All Bookmarks', exact: true }).hover()
+	await preload
 })
 
 test.describe('Theme toggle', () => {

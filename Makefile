@@ -1,24 +1,24 @@
 export PATH := $(HOME)/go/bin:$(PATH)
 
-TEMPL := $(HOME)/go/bin/templ
+TEMPL := go run github.com/a-h/templ/cmd/templ
 
-.PHONY: generate css js build build-lambda run dev dev-server dev-templ dev-css test test-v test-e2e lint fmt clean help \
+.PHONY: setup vendor-js generate swagger css js build build-lambda run dev dev-server dev-templ dev-css dev-js test test-v test-e2e lint lint-js lint-js-fix fmt clean help \
        docker-build docker-build-direct docker-up docker-down docker-logs docs lambda-deploy lambda-teardown
 
-HTMX_VERSION := 4.0.0-beta3
+HTMX_VERSION := 4.0.2
 
 setup: ## Install dependencies and required Go tools (templ, air, golangci-lint)
-	npm install
+	npm ci
 	npx playwright install
-	go install github.com/a-h/templ/cmd/templ@latest
-	go install github.com/air-verse/air@latest
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+	GOBIN=$(HOME)/go/bin go install github.com/a-h/templ/cmd/templ@$$(go list -m -f '{{.Version}}' github.com/a-h/templ)
+	GOBIN=$(HOME)/go/bin go install github.com/air-verse/air@latest
+	GOBIN=$(HOME)/go/bin go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 	@make vendor-js
 
 vendor-js: ## Download vendored JS (HTMX, preload extension)
 	@mkdir -p static/vendor
-	curl -sL "https://cdn.jsdelivr.net/npm/htmx.org@$(HTMX_VERSION)/dist/htmx.min.js" -o static/vendor/htmx.min.js
-	curl -sL "https://cdn.jsdelivr.net/npm/htmx.org@$(HTMX_VERSION)/dist/ext/hx-preload.js" -o static/vendor/hx-preload.js
+	curl -fsSL "https://cdn.jsdelivr.net/npm/htmx.org@$(HTMX_VERSION)/dist/htmx.min.js" -o static/vendor/htmx.min.js
+	curl -fsSL "https://cdn.jsdelivr.net/npm/htmx.org@$(HTMX_VERSION)/dist/ext/hx-preload.js" -o static/vendor/hx-preload.js
 	@echo "Downloaded HTMX $(HTMX_VERSION) + preload extension"
 
 generate: ## Generate templ Go code
@@ -33,10 +33,10 @@ css: ## Build Tailwind CSS
 js: ## Bundle Stimulus controllers
 	npx esbuild static/js/app.js --bundle --outfile=static/js/bundle.js --minify
 
-build: lint lint-js generate css js ## Build the server binary
+build: generate lint lint-js css js vendor-js ## Build the server binary
 	go build -o bin/markd ./cmd/server
 
-build-lambda: generate ## Build the Lambda binary
+build-lambda: generate css js vendor-js ## Build the Lambda binary
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/bootstrap ./cmd/lambda
 
 run: build ## Build and run the server
@@ -58,10 +58,10 @@ dev-css: ## Watch and rebuild Tailwind CSS
 dev-js: ## Watch and rebuild JS bundle
 	npx esbuild static/js/app.js --bundle --outfile=static/js/bundle.js --watch
 
-test: ## Run Go tests
-	go test ./... | grep -v "no test files"
+test: generate ## Run Go tests
+	go test ./...
 
-test-v: ## Run Go tests (verbose)
+test-v: generate ## Run Go tests (verbose)
 	go test -v ./...
 
 test-e2e: build ## Run Playwright E2E tests
